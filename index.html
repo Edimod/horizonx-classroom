@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HorizonX Classroom</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: monospace, sans-serif;
+    background: #111315;
+    color: #e6e8eb;
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: #181b1f;
+    border-bottom: 2px solid #2d333b;
+  }
+  .brand {
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+  .panel {
+    background: #181b1f;
+    border: 1px solid #2d333b;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .nav-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .nav-tabs button {
+    background: #181b1f;
+    color: #e6e8eb;
+    border: 1px solid #2d333b;
+    padding: 8px 12px;
+    cursor: pointer;
+  }
+  .nav-tabs button.active {
+    background: #e6e8eb;
+    color: #111315;
+    font-weight: 700;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stat-box {
+    border: 1px solid #2d333b;
+    padding: 10px;
+    background: #111315;
+  }
+  .stat-num {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  input, select, button {
+    background: #111315;
+    color: #e6e8eb;
+    border: 1px solid #3c444f;
+    padding: 8px 10px;
+  }
+  button {
+    cursor: pointer;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+  }
+  th, td {
+    border: 1px solid #2d333b;
+    padding: 8px;
+    text-align: left;
+  }
+  th {
+    background: #111315;
+  }
+  .hidden {
+    display: none;
+  }
+  .feed-item {
+    border-left: 3px solid #e6e8eb;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    background: #111315;
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">HORIZONX CLASSROOM</div>
+    <div id="sessionInfo" class="row">
+      <span id="currentUserLabel">Gość</span>
+      <button type="button" id="logoutBtn" class="hidden">Wyloguj</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel" id="apiConfigPanel">
+      <div class="row">
+        <label for="apiUrlInput">Adres API (lokalnie lub Render)</label>
+        <input type="text" id="apiUrlInput" value="https://horizonx-classroom.onrender.com/api" style="min-width: 320px;">
+        <button type="button" id="saveApiBtn">ZAPISZ ADRES</button>
+        <button type="button" id="checkApiBtn">SPRAWdz POLACZENIE</button>
+        <span id="apiStatusText"></span>
+      </div>
+    </section>
+
+    <section class="panel" id="authSection">
+      <h2>Logowanie / Rejestracja organizacji</h2>
+      <div class="grid-2">
+        <form id="loginForm" class="panel">
+          <h3>Logowanie</h3>
+          <div class="row">
+            <input type="email" id="loginEmail" placeholder="Email" required>
+            <input type="password" id="loginPassword" placeholder="Haslo" required>
+            <button type="submit">Zaloguj</button>
+          </div>
+        </form>
+        <form id="registerOrgForm" class="panel">
+          <h3>Nowa organizacja (Dyrektor)</h3>
+          <div class="row">
+            <input type="text" id="orgName" placeholder="Nazwa szkoly" required>
+            <input type="text" id="directorName" placeholder="Imie i nazwisko" required>
+            <input type="email" id="directorEmail" placeholder="Email" required>
+            <input type="password" id="directorPassword" placeholder="Haslo" required>
+            <button type="submit">Utworz</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="appSection" class="hidden">
+      <nav id="mainNav" class="nav-tabs">
+        <button type="button" class="active" data-tab="home">Strona główna</button>
+        <button type="button" data-tab="notifications">Powiadomienia</button>
+        <button type="button" data-tab="timetable">Plan lekcji</button>
+        <button type="button" data-tab="homework">Zadania domowe</button>
+        <button type="button" data-tab="grades">Oceny</button>
+        <button type="button" data-tab="exams">Sprawdziany</button>
+        <button type="button" data-tab="notes">Pochwały i uwagi</button>
+        <button type="button" data-tab="attendance">Frekwencja</button>
+      </nav>
+
+      <section id="tab-home" class="panel">
+        <h2>Strona główna</h2>
+        <div class="stats">
+          <div class="stat-box"><div>Uczniowie</div><div class="stat-num" id="statStudents">0</div></div>
+          <div class="stat-box"><div>Oceny</div><div class="stat-num" id="statGrades">0</div></div>
+          <div class="stat-box"><div>Zadania domowe</div><div class="stat-num" id="statHomework">0</div></div>
+          <div class="stat-box"><div>Sprawdziany</div><div class="stat-num" id="statExams">0</div></div>
+          <div class="stat-box"><div>Uwagi i pochwaly</div><div class="stat-num" id="statNotes">0</div></div>
+        </div>
+        <div class="panel">
+          <h3>Osoby w organizacji</h3>
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Imie i nazwisko</th><th>Email</th><th>Rola</th></tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+        <div class="panel" id="addUserPanel">
+          <h3>Dodaj uzytkownika</h3>
+          <form id="addUserForm" class="row">
+            <input type="text" id="newUserName" placeholder="Imie i nazwisko" required>
+            <input type="email" id="newUserEmail" placeholder="Email" required>
+            <input type="password" id="newUserPassword" placeholder="Haslo" required>
+            <select id="newUserRole">
+              <option value="student">Uczen</option>
+              <option value="teacher">Nauczyciel</option>
+              <option value="director">Dyrektor</option>
+            </select>
+            <button type="submit">DODAJ</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="tab-notifications" class="panel hidden">
+        <div class="row" style="justify-content: space-between;">
+          <h2>Powiadomienia</h2>
+          <button type="button" id="markNotificationsReadBtn">Oznacz wszystko jako przeczytane</button>
+        </div>
+        <div id="notificationsFeed"></div>
+      </section>
+
+      <section id="tab-timetable" class="panel hidden">
+        <h2>Plan lekcji</h2>
+        <form id="addLessonForm" class="row">
+          <select id="lessonDay">
+            <option value="Poniedzialek">Poniedzialek</option>
+            <option value="Wtorek">Wtorek</option>
+            <option value="Sroda">Sroda</option>
+            <option value="Czwartek">Czwartek</option>
+            <option value="Piatek">Piatek</option>
+          </select>
+          <input type="text" id="lessonSlot" placeholder="Godzina np. 08:00-08:45" required>
+          <input type="text" id="lessonSubject" list="subjectsList" placeholder="Przedmiot" required>
+          <input type="text" id="lessonRoom" placeholder="Sala">
+          <button type="submit">DODAJ LEKCJE</button>
+        </form>
+        <table>
+          <thead>
+            <tr><th>Dzien</th><th>Godzina</th><th>Przedmiot</th><th>Sala</th><th>Nauczyciel</th></tr>
+          </thead>
+          <tbody id="lessonsTableBody"></tbody>
+        </table>
+      </section>
+
+      <section id="tab-homework" class="panel hidden">
+        <h2>Zadania domowe</h2>
+        <form id="addHomeworkForm" class="row">
+          <input type="text" id="hwSubject" list="subjectsList" placeholder="Przedmiot" required>
+          <input type="text" id="hwTitle" placeholder="Tresc zadania" required>
+          <input type="date" id="hwDueDate" required>
+          <button type="submit">DODAJ ZADANIE</button>
+        </form>
+        <table>
+          <thead>
+            <tr><th>Przedmiot</th><th>Zadanie</th><th>Termin</th><th>Nauczyciel</th><th>Status</th></tr>
+          </thead>
+          <tbody id="homeworkTableBody"></tbody>
+        </table>
+      </section>
+
+      <section id="tab-grades" class="panel hidden">
+        <h2>Oceny</h2>
+        <form id="addGradeForm" class="row">
+          <select id="gradeStudentSelect"></select>
+          <input type="text" id="gradeSubjectInput" list="subjectsList" placeholder="Wybierz lub wpisz" required>
+          <input type="text" id="gradeValueInput" list="gradesList" placeholder="Wybierz lub wpisz" required>
+          <input type="text" id="gradeDescInput" placeholder="Opis">
+          <button type="submit">ZAPISZ OCENE</button>
+        </form>
+        <div class="row" style="margin-top: 10px;">
+          <label for="gradeFilterStudent">Filtruj oceny po uczniu</label>
+          <select id="gradeFilterStudent">
+            <option value="">Wszyscy uczniowie</option>
+          </select>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Uczen</th><th>Przedmiot</th><th>Ocena</th><th>Opis</th><th>Nauczyciel</th></tr>
+          </thead>
+          <tbody id="gradesTableBody"></tbody>
+        </table>
+      </section>
+
+      <section id="tab-exams" class="panel hidden">
+        <h2>Sprawdziany</h2>
+        <form id="addExamForm" class="row">
+          <input type="text" id="examSubject" list="subjectsList" placeholder="Przedmiot" required>
+          <input type="date" id="examDate" required>
+          <input type="text" id="examTopic" placeholder="Zakres / temat" required>
+          <button type="submit">DODAJ SPRAWDZIAN</button>
+        </form>
+        <table>
+          <thead>
+            <tr><th>Data</th><th>Przedmiot</th><th>Zakres</th><th>Nauczyciel</th></tr>
+          </thead>
+          <tbody id="examsTableBody"></tbody>
+        </table>
+      </section>
+
+      <section id="tab-notes" class="panel hidden">
+        <h2>Pochwały i uwagi</h2>
+        <form id="addNoteForm" class="row">
+          <select id="noteStudentSelect"></select>
+          <select id="noteTypeSelect">
+            <option value="positive">Pochwala</option>
+            <option value="info">Informacja</option>
+            <option value="negative">Uwaga</option>
+          </select>
+          <input type="text" id="noteContentInput" placeholder="Tresc" required>
+          <button type="submit">ZAPISZ UWAGE</button>
+        </form>
+        <table>
+          <thead>
+            <tr><th>Uczen</th><th>Typ</th><th>Tresc</th><th>Nauczyciel</th></tr>
+          </thead>
+          <tbody id="notesTableBody"></tbody>
+        </table>
+      </section>
+
+      <section id="tab-attendance" class="panel hidden">
+        <h2>Frekwencja</h2>
+        <form id="addAttendanceForm" class="row">
+          <select id="attStudentSelect"></select>
+          <input type="date" id="attDate" required>
+          <input type="text" id="attSubject" list="subjectsList" placeholder="Przedmiot" required>
+          <select id="attStatus">
+            <option value="ob">Obecnosc (ob)</option>
+            <option value="nb">Nieobecnosc (nb)</option>
+            <option value="sp">Spoznienie (sp)</option>
+            <option value="u">Usprawiedliwione (u)</option>
+          </select>
+          <button type="submit">ZAPISZ FREKWENCJE</button>
+        </form>
+        <table>
+          <thead>
+            <tr><th>Data</th><th>Uczen</th><th>Przedmiot</th><th>Status</th><th>Nauczyciel</th></tr>
+          </thead>
+          <tbody id="attendanceTableBody"></tbody>
+        </table>
+      </section>
+    </section>
+  </main>
+
+  <datalist id="subjectsList">
+    <option value="Matematyka">
+    <option value="Jezyk polski">
+    <option value="Jezyk angielski">
+    <option value="Informatyka">
+    <option value="Historia">
+    <option value="Fizyka">
+    <option value="Biologia">
+    <option value="Geografia">
+    <option value="Chemia">
+    <option value="WF">
+  </datalist>
+
+  <datalist id="gradesList">
+    <option value="1">
+    <option value="2">
+    <option value="3">
+    <option value="4">
+    <option value="5">
+    <option value="6">
+    <option value="1+">
+    <option value="2+">
+    <option value="3+">
+    <option value="4+">
+    <option value="5+">
+  </datalist>
+
+  <script src="app.js"></script>
+</body>
+</html>
