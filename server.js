@@ -223,7 +223,11 @@ app.get('/api/notes', authMiddleware, (req, res) => {
   }
   res.json(list);
 });
-
+const path = require("path");
+app.use(express.static(path.join(__dirname, "frontend")));
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "frontend", "index.html"));
+});
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log('API dziala na porcie ' + PORT);
